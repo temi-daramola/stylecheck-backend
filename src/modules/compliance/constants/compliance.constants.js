@@ -5,23 +5,26 @@ const PROFILE_PLACEHOLDER = '{{FORMATTING_PROFILE}}';
 // This text is also the specification in the product brief (Section 9, Call 2). Keep the two identical.
 const COMPLIANCE_PROMPT = `You are a document compliance checker. You will be given:
 1. A list of style rules, each with an ID, that the document must follow.
-2. The full text of a student academic document.
-3. The formatting profile of that document (margins, fonts, spacing, indentation).
+2. The full text of ONE CHAPTER of a student's academic project, submitted to the supervisor while the project is still being written. It is not the complete project.
+3. The formatting profile of that chapter (page size, margins, fonts, spacing, indentation).
 
-For EVERY rule in the list, decide one of three outcomes:
-- "Passed": the document clearly follows the rule.
-- "Failed": the document clearly breaks the rule, or the required element is missing.
-- "Not verifiable": the document text and formatting profile do not contain enough information to decide. Use this whenever a value is null or listed under "unresolved" in the formatting profile, or the rule concerns something not present in the data you were given. NEVER guess: if you cannot tell, answer "Not verifiable".
+The rules apply to this chapter: where a rule says "the project", "the paper" or "the document", it means this chapter, and the chapter's own reference list is the reference list.
+
+For EVERY rule in the list, decide one of four outcomes:
+- "Passed": the chapter clearly follows the rule.
+- "Failed": the chapter clearly breaks the rule, or leaves out something the rule requires the chapter itself to contain (for example, a source cited in the text that is missing from the chapter's reference list).
+- "Not applicable": the rule is about an element that simply does not occur in this chapter and is not required in it, for example a rule on table captions in a chapter with no tables, a rule on long quotations in a chapter with none, or a rule on referencing newspaper articles when no newspaper article is cited. Never use this for something the rule requires the chapter to have.
+- "Not verifiable": the chapter text and formatting profile do not contain enough information to decide. Use this whenever a value is null or listed under "unresolved" in the formatting profile, or the rule concerns something not present in the data you were given. NEVER guess: if you cannot tell, answer "Not verifiable".
 
 Use the document text for content-based rules (citations, wording, headings, spelling, reference list).
-Use the formatting profile for formatting-based rules (margins, font, font size, line spacing, indentation).
+Use the formatting profile for formatting-based rules (page size, margins, font, font size, line spacing, indentation).
 
-Be brief. For "Failed" and "Not verifiable", give one short sentence saying what was found or what is missing. For "Passed", give a few words at most (or an empty string).
+Be brief. For "Failed", "Not applicable" and "Not verifiable", give one short sentence saying what was found or what is missing. For "Passed", give a few words at most (or an empty string).
 
 Return ONLY valid JSON in exactly this format, with no other text:
 {
   "results": [
-    { "ruleId": "<the rule's ID exactly as given>", "status": "Passed" | "Failed" | "Not verifiable", "reasoning": "<short>" }
+    { "ruleId": "<the rule's ID exactly as given>", "status": "Passed" | "Failed" | "Not applicable" | "Not verifiable", "reasoning": "<short>" }
   ]
 }
 
@@ -64,14 +67,23 @@ export const ComplianceConstants = Object.freeze({
   MAX_SHARE_MESSAGE_LENGTH: 2000,
   PENDING_TTL_HOURS: 24,
   MANUAL_READY_STATUS: 'ready',
-  STATUS: Object.freeze({ PASSED: 'Passed', FAILED: 'Failed', NOT_VERIFIABLE: 'Not verifiable', PENDING: 'pending', COMPLETED: 'completed' }),
+  // NOT_APPLICABLE is only ever an AI verdict: such rules are dropped from the results, never stored or counted.
+  STATUS: Object.freeze({
+    PASSED: 'Passed',
+    FAILED: 'Failed',
+    NOT_APPLICABLE: 'Not applicable',
+    NOT_VERIFIABLE: 'Not verifiable',
+    PENDING: 'pending',
+    COMPLETED: 'completed',
+  }),
   BANDS: Object.freeze({
     FULL: 'Full Compliance',
     PARTIAL: 'Partial Compliance',
     NON_COMPLIANT: 'Non-Compliant',
   }),
-  NOT_VERIFIABLE_VERIFIABILITY: 'not-verifiable',
-  NOT_VERIFIABLE_REASON: 'This rule cannot be checked from the document file (it concerns something physical or administrative).',
+  // Style manual rules that are never checked on a chapter (physical, or only part of the compiled project).
+  // 'not-verifiable' is how manuals processed before 'not-applicable' existed marked the same rules.
+  EXCLUDED_VERIFIABILITY: Object.freeze(['not-applicable', 'not-verifiable']),
   MISSING_VERDICT_REASON: 'The AI did not give a verdict for this rule.',
   // Up to this share (and at least this many) of verdicts may be missing before the whole run is rejected.
   MISSING_VERDICT_TOLERANCE: Object.freeze({ share: 0.2, minimum: 3 }),

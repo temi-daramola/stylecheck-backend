@@ -15,9 +15,28 @@ describe('normalizeRules', () => {
       ],
     });
     assert.deepEqual(out, [
-      { ruleId: 'R001', sourceRef: '[1]', category: 'formatting', verifiability: 'formatting', ruleName: 'Margins', description: '1 inch' },
-      { ruleId: 'R002', sourceRef: '', category: 'content', verifiability: 'both', ruleName: 'Font', description: '12pt' },
+      { ruleId: 'R001', sourceRef: '[1]', category: 'formatting', verifiability: 'formatting', ruleName: 'Margins', description: '1 inch', exclusionReason: '' },
+      { ruleId: 'R002', sourceRef: '', category: 'content', verifiability: 'both', ruleName: 'Font', description: '12pt', exclusionReason: '' },
     ]);
+  });
+
+  test('keeps a rule that does not apply to a chapter, with its reason, so the owner can see it', () => {
+    const [rule] = normalizeRules({
+      rules: [{ ruleName: 'Binding', description: 'Green hardcover', verifiability: 'Not-Applicable', exclusionReason: ' Physical binding. ' }],
+    });
+    assert.equal(rule.verifiability, 'not-applicable');
+    assert.equal(rule.exclusionReason, 'Physical binding.');
+  });
+
+  test('an exclusion without a reason is not trusted: the rule stays checkable', () => {
+    const [rule] = normalizeRules({ rules: [{ ruleName: 'Margins', description: '1 inch', verifiability: 'not-applicable' }] });
+    assert.equal(rule.verifiability, 'both');
+    assert.equal(rule.exclusionReason, '');
+  });
+
+  test('a reason on a rule that applies is discarded', () => {
+    const [rule] = normalizeRules({ rules: [{ ruleName: 'Margins', description: '1 inch', verifiability: 'formatting', exclusionReason: 'x' }] });
+    assert.equal(rule.exclusionReason, '');
   });
 
   test('drops malformed items and exact duplicates', () => {
@@ -60,6 +79,13 @@ describe('buildRuleExtractionPrompt', () => {
     const prompt = buildRuleExtractionPrompt(text);
     assert.ok(prompt.endsWith(text));
     assert.ok(!prompt.includes('{{'));
+  });
+
+  test('carries the chapter scope and the department decisions', () => {
+    const prompt = buildRuleExtractionPrompt('text');
+    assert.match(prompt, /ONE CHAPTER/);
+    assert.match(prompt, /main text and the reference list are double-spaced/);
+    assert.match(prompt, /Every chapter has its own reference list/);
   });
 
   test('the follow-up variant names the uncovered items', () => {

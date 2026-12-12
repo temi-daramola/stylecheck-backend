@@ -2,7 +2,7 @@ import { common } from '@common/_index.js';
 import { StyleManualConstants } from '@modules/style-manual/constants/styleManual.constants.js';
 import { utils } from '@modules/style-manual/utils/_index.js';
 
-const { AppError } = common.errors;
+const { AppError, ExternalServiceError } = common.errors;
 const { Layer } = common.constants;
 const { MESSAGES, CODES, MAX_OUTPUT_TOKENS, REQUEST_TIMEOUT_MS } = StyleManualConstants;
 const { buildRuleExtractionPrompt, normalizeRules, findUncoveredReferences } = utils.ruleExtraction;
@@ -17,11 +17,18 @@ const rulesOf = (geminiResult) => (Array.isArray(geminiResult?.rules) ? geminiRe
  * number no extracted rule cites, and one follow-up request asks for just those. A failed follow-up fails the
  * whole processing (the manual stays saved and can be processed again): an incomplete rule list is worse than none.
  * The saved record is untouched on failure.
+ *
+ * Only the primary model is used: the rules are saved and used for every later check, so a busy AI service
+ * should mean "try again", never a weaker answer from the fallback model. An empty first pass is a failed
+ * answer too; the follow-up is only meant to fill a few gaps, not to rebuild the whole list.
  */
 export async function extractRules(extractedText) {
-  const options = { maxOutputTokens: MAX_OUTPUT_TOKENS, timeoutMs: REQUEST_TIMEOUT_MS };
+  const options = { maxOutputTokens: MAX_OUTPUT_TOKENS, timeoutMs: REQUEST_TIMEOUT_MS, allowFallback: false };
   const first = await this.geminiAdapter.generateJson(buildRuleExtractionPrompt(extractedText), options);
   let rawRules = rulesOf(first);
+  if (rawRules.length === 0) {
+    throw new ExternalServiceError(MESSAGES.EXTRACTION_INCOMPLETE, { layer: Layer.EXTERNAL_API, code: CODES.EXTRACTION_INCOMPLETE });
+  }
 
   const missing = findUncoveredReferences(extractedText, rawRules);
   if (missing.length > 0) {

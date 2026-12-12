@@ -66,12 +66,25 @@ describe('alignResults', () => {
     assert.equal(out[0].status, 'Failed');
   });
 
-  test('rules marked not-verifiable are never sent and always come back Not verifiable', () => {
-    const withPaper = [...rules, { ruleId: 'R004', verifiability: 'not-verifiable', ruleName: 'Paper', description: 'A4 paper' }];
-    const prompt = buildCompliancePrompt({ rules: withPaper, documentText: 't', formattingProfile: {} });
-    assert.ok(!prompt.includes('A4 paper'));
-    const out = alignResults(withPaper, { results: [verdict('R001'), verdict('R002'), verdict('R003')] });
-    assert.equal(out[3].status, 'Not verifiable');
+  test('rules that do not apply to a chapter are never sent and get no result (old not-verifiable marks too)', () => {
+    const withExcluded = [
+      ...rules,
+      { ruleId: 'R004', verifiability: 'not-applicable', ruleName: 'Paper', description: '80 gram paper' },
+      { ruleId: 'R005', verifiability: 'not-verifiable', ruleName: 'Binding', description: 'Green hardcover' },
+    ];
+    const prompt = buildCompliancePrompt({ rules: withExcluded, documentText: 't', formattingProfile: {} });
+    assert.ok(!prompt.includes('80 gram paper'));
+    assert.ok(!prompt.includes('Green hardcover'));
+    const out = alignResults(withExcluded, { results: [verdict('R001'), verdict('R002'), verdict('R003')] });
+    assert.deepEqual(out.map((r) => r.ruleId), ['R001', 'R002', 'R003']);
+  });
+
+  test('a rule the AI calls Not applicable (element absent from the chapter) is dropped, not counted', () => {
+    const out = alignResults(rules, {
+      results: [verdict('R001'), verdict('R002', 'Not applicable'), verdict('R003', 'not-applicable')],
+    });
+    assert.deepEqual(out.map((r) => [r.ruleId, r.status]), [['R001', 'Passed']]);
+    assert.equal(computeScore(out).complianceScore, 100);
   });
 
   test('a few missing verdicts become Not verifiable instead of failing the run', () => {

@@ -1,21 +1,13 @@
 import { common } from '@common/_index.js';
 import { ComplianceConstants } from '@modules/compliance/constants/compliance.constants.js';
+import { checkableRules } from '@modules/compliance/utils/prompt/checkableRules.util.js';
 
 const { ExternalServiceError } = common.errors;
 const { Layer } = common.constants;
-const {
-  STATUS,
-  MESSAGES,
-  CODES,
-  NOT_VERIFIABLE_VERIFIABILITY,
-  NOT_VERIFIABLE_REASON,
-  MISSING_VERDICT_REASON,
-  MISSING_VERDICT_TOLERANCE,
-  MAX_REASONING_LENGTH,
-} = ComplianceConstants;
+const { STATUS, MESSAGES, CODES, MISSING_VERDICT_REASON, MISSING_VERDICT_TOLERANCE, MAX_REASONING_LENGTH } = ComplianceConstants;
 
 const normalize = (value) => String(value ?? '').trim().toLowerCase();
-const ALLOWED = [STATUS.PASSED, STATUS.FAILED, STATUS.NOT_VERIFIABLE];
+const ALLOWED = [STATUS.PASSED, STATUS.FAILED, STATUS.NOT_APPLICABLE, STATUS.NOT_VERIFIABLE];
 const STATUS_BY_KEY = new Map(ALLOWED.map((status) => [normalize(status), status]));
 
 const normalizeStatus = (status) => STATUS_BY_KEY.get(normalize(status).replace(/[-_]/g, ' ')) ?? null;
@@ -29,10 +21,12 @@ const build = (rule, status, reasoning) => ({
 });
 
 /**
- * Pairs the AI's verdicts with the stored rules so there is exactly one result per rule, in rule order.
- * - Rules marked not-verifiable were never sent: they get "Not verifiable" without asking the AI.
+ * Pairs the AI's verdicts with the stored rules so there is one result per rule that applies, in rule order.
+ * - Rules excluded at extraction (they never apply to a chapter) were never sent and get no result at all.
+ * - A rule the AI answers "Not applicable" (its element does not occur in this chapter) gets no result either:
+ *   it is neither shown nor counted.
  * - The AI's output is untrusted: verdicts are matched by rule ID (rule name as a fallback) and only the
- *   three known outcomes are accepted.
+ *   known outcomes are accepted.
  * - A rule the AI skipped becomes "Not verifiable" (it is excluded from the score, so the student is not
  *   penalised). If too many are missing the answer is unreliable and the whole run is rejected.
  */
@@ -41,11 +35,10 @@ export function alignResults(rules, geminiResult) {
   const byId = new Map(verdicts.map((verdict) => [normalize(verdict?.ruleId), verdict]));
   const byName = new Map(verdicts.map((verdict) => [normalize(verdict?.ruleName), verdict]));
 
-  const sent = rules.filter((rule) => rule.verifiability !== NOT_VERIFIABLE_VERIFIABILITY);
+  const sent = checkableRules(rules);
   let missing = 0;
 
-  const aligned = rules.map((rule) => {
-    if (rule.verifiability === NOT_VERIFIABLE_VERIFIABILITY) return build(rule, STATUS.NOT_VERIFIABLE, NOT_VERIFIABLE_REASON);
+  const aligned = sent.map((rule) => {
     const verdict = byId.get(normalize(rule.ruleId)) ?? byName.get(normalize(rule.ruleName));
     const status = normalizeStatus(verdict?.status);
     if (!status) {
@@ -64,5 +57,5 @@ export function alignResults(rules, geminiResult) {
     });
   }
 
-  return aligned;
+  return aligned.filter((result) => result.status !== STATUS.NOT_APPLICABLE);
 }

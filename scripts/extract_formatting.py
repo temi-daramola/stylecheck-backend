@@ -32,6 +32,10 @@ MIN_BODY_CHARS = 20  # ignore very short paragraphs (captions, page-number lines
 HANGING_TOLERANCE_EMU = 1000
 MAX_HEADING_STYLES = 6
 EXIT_NOT_A_DOCX = 3
+# Named paper sizes (width x height in cm, portrait). A page matches when both sides are within the tolerance,
+# in either orientation; Word stores sizes in twentieths of a point, so exact equality is not reliable.
+PAPER_SIZES_CM = {"A4": (21.0, 29.7), "A5": (14.8, 21.0), "A3": (29.7, 42.0), "Letter": (21.59, 27.94), "Legal": (21.59, 35.56)}
+PAPER_SIZE_TOLERANCE_CM = 0.1
 
 
 def cm(value):
@@ -199,12 +203,36 @@ def page_margins(document, unresolved):
     return margins, any(signature(s) != signature(first) for s in sections[1:])
 
 
+def paper_name(width_cm, height_cm):
+    sides = sorted((width_cm, height_cm))
+    for name, size in PAPER_SIZES_CM.items():
+        if all(abs(side - expected) <= PAPER_SIZE_TOLERANCE_CM for side, expected in zip(sides, sorted(size))):
+            orientation = "portrait" if height_cm >= width_cm else "landscape"
+            return f"{name} {orientation}"
+    return None
+
+
+def page_size(document, unresolved):
+    """The first section's page size, its paper name (e.g. 'A4 portrait') if it is a standard one, and whether it varies."""
+    sections = list(document.sections)
+    first = sections[0] if sections else None
+    if first is None or first.page_width is None or first.page_height is None:
+        unresolved.append("pageSize")
+        return {"width": None, "height": None, "name": None}, False
+    width = round(Length(first.page_width).emu / EMU_PER_CM, 2)
+    height = round(Length(first.page_height).emu / EMU_PER_CM, 2)
+    size = {"width": f"{width}cm", "height": f"{height}cm", "name": paper_name(width, height)}
+    signature = lambda s: (s.page_width, s.page_height)
+    return size, any(signature(s) != signature(first) for s in sections[1:])
+
+
 def extract(path):
     document = Document(path)
     defaults = doc_defaults(document)
     unresolved = []
     skipped = 0
 
+    paper, paper_varies = page_size(document, unresolved)
     margins, margins_vary = page_margins(document, unresolved)
 
     fonts, sizes, spacings, first_indents, left_indents = Counter(), Counter(), Counter(), Counter(), Counter()
@@ -265,6 +293,8 @@ def extract(path):
             unresolved.append(label)
 
     return {
+        "pageSize": paper,
+        "pageSizeVariesAcrossSections": paper_varies,
         "pageMargins": margins,
         "marginsVaryAcrossSections": margins_vary,
         "bodyFont": body_font,

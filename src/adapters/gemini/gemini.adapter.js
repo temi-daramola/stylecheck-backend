@@ -94,21 +94,25 @@ const attempt = async (prompt, model, options) => {
   }
 };
 
-// Primary model, the primary again after a pause, then the fallback (its quota is separate).
-const planAttempts = () => {
+// Primary model, the primary again after a pause, then the fallback (its quota is separate) unless the caller
+// needs the primary model's quality and would rather fail than accept a weaker answer.
+const planAttempts = ({ allowFallback = true } = {}) => {
   const plan = [env.GEMINI_MODEL, env.GEMINI_MODEL];
-  if (env.GEMINI_FALLBACK_MODEL && env.GEMINI_FALLBACK_MODEL !== env.GEMINI_MODEL) plan.push(env.GEMINI_FALLBACK_MODEL);
+  if (allowFallback && env.GEMINI_FALLBACK_MODEL && env.GEMINI_FALLBACK_MODEL !== env.GEMINI_MODEL) {
+    plan.push(env.GEMINI_FALLBACK_MODEL);
+  }
   return plan;
 };
 
 export const geminiAdapter = Object.freeze({
   /**
    * Sends a prompt and returns the model's response parsed as JSON. Transient failures (rate limit,
-   * overload, network, unreadable output) are retried, then the fallback model is tried. Every failed
-   * attempt is logged with Google's real explanation. Throws ExternalServiceError when out of attempts.
+   * overload, network, unreadable output) are retried, then the fallback model is tried (unless
+   * `options.allowFallback` is false). Every failed attempt is logged with Google's real explanation.
+   * Throws ExternalServiceError when out of attempts.
    */
   generateJson: async (prompt, options = {}) => {
-    const plan = planAttempts();
+    const plan = planAttempts(options);
     let last;
 
     for (let index = 0; index < plan.length; index += 1) {

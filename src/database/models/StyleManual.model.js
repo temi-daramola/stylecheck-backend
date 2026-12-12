@@ -5,9 +5,12 @@ const ruleSchema = new mongoose.Schema(
     ruleId: { type: String, required: true },
     sourceRef: { type: String, default: '' },
     category: { type: String, default: 'content' },
-    verifiability: { type: String, enum: ['formatting', 'text', 'both', 'not-verifiable'], default: 'both' },
+    // 'not-applicable': never checked on a chapter (physical, or only part of the compiled project); see exclusionReason.
+    // 'not-verifiable': the same meaning, from manuals processed before 'not-applicable' existed.
+    verifiability: { type: String, enum: ['formatting', 'text', 'both', 'not-applicable', 'not-verifiable'], default: 'both' },
     ruleName: { type: String, required: true },
     description: { type: String, required: true },
+    exclusionReason: { type: String, default: '' },
   },
   { _id: false }
 );
