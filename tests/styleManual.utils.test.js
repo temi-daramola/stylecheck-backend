@@ -94,6 +94,30 @@ describe('buildRuleExtractionPrompt', () => {
   });
 });
 
+describe('readRules', () => {
+  const { readRules } = modules.styleManual.utils.ruleExtraction;
+  const list = [{ ruleName: 'A' }, { ruleName: 'B' }];
+
+  test('reads the list from {rules: [...]}', () => {
+    assert.deepEqual(readRules({ rules: list }), list);
+  });
+
+  test('reads a bare list (what the live AI sent: [ {...}, {...} ])', () => {
+    assert.deepEqual(readRules(list), list);
+  });
+
+  test('reads a list under another name when it is the only list', () => {
+    assert.deepEqual(readRules({ extractedRules: list, note: 'x' }), list);
+  });
+
+  test('returns an empty list when there is none, or when it is ambiguous', () => {
+    assert.deepEqual(readRules(null), []);
+    assert.deepEqual(readRules('text'), []);
+    assert.deepEqual(readRules({}), []);
+    assert.deepEqual(readRules({ a: list, b: list }), []);
+  });
+});
+
 describe('describeReply', () => {
   const { describeReply } = modules.styleManual.utils.ruleExtraction;
 

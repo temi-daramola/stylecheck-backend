@@ -5,10 +5,10 @@ import { utils } from '@modules/style-manual/utils/_index.js';
 const { AppError, ExternalServiceError } = common.errors;
 const { Layer } = common.constants;
 const { MESSAGES, CODES, MAX_OUTPUT_TOKENS, REQUEST_TIMEOUT_MS } = StyleManualConstants;
-const { buildRuleExtractionPrompt, normalizeRules, findUncoveredReferences, describeReply } = utils.ruleExtraction;
+const { buildRuleExtractionPrompt, normalizeRules, findUncoveredReferences, describeReply, readRules } = utils.ruleExtraction;
 const UNPROCESSABLE = 422;
 
-const rulesOf = (geminiResult) => (Array.isArray(geminiResult?.rules) ? geminiResult.rules : []);
+const rulesOf = readRules;
 
 /**
  * Sends a saved manual's text to the AI and returns the validated rules. Called with the controller as `this`.
