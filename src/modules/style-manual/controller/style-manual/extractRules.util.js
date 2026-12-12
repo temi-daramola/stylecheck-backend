@@ -5,7 +5,7 @@ import { utils } from '@modules/style-manual/utils/_index.js';
 const { AppError, ExternalServiceError } = common.errors;
 const { Layer } = common.constants;
 const { MESSAGES, CODES, MAX_OUTPUT_TOKENS, REQUEST_TIMEOUT_MS } = StyleManualConstants;
-const { buildRuleExtractionPrompt, normalizeRules, findUncoveredReferences } = utils.ruleExtraction;
+const { buildRuleExtractionPrompt, normalizeRules, findUncoveredReferences, describeReply } = utils.ruleExtraction;
 const UNPROCESSABLE = 422;
 
 const rulesOf = (geminiResult) => (Array.isArray(geminiResult?.rules) ? geminiResult.rules : []);
@@ -27,6 +27,8 @@ export async function extractRules(extractedText) {
   const first = await this.geminiAdapter.generateJson(buildRuleExtractionPrompt(extractedText), options);
   let rawRules = rulesOf(first);
   if (rawRules.length === 0) {
+    // Show what the AI actually sent back, so an empty answer can be diagnosed from the server log.
+    this.logger.error({ reply: describeReply(first), manualChars: extractedText.length }, MESSAGES.EMPTY_REPLY_LOG);
     throw new ExternalServiceError(MESSAGES.EXTRACTION_INCOMPLETE, { layer: Layer.EXTERNAL_API, code: CODES.EXTRACTION_INCOMPLETE });
   }
 

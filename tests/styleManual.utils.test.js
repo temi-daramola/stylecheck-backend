@@ -94,6 +94,27 @@ describe('buildRuleExtractionPrompt', () => {
   });
 });
 
+describe('describeReply', () => {
+  const { describeReply } = modules.styleManual.utils.ruleExtraction;
+
+  test('describes an object by its keys and a preview', () => {
+    const out = describeReply({ rules: [] });
+    assert.deepEqual([out.type, out.keys, out.sizeChars, out.preview], ['object', ['rules'], 12, '{"rules":[]}']);
+  });
+
+  test('describes a bare list and cuts the preview', () => {
+    const out = describeReply(Array.from({ length: 1000 }, (_, i) => ({ i })));
+    assert.equal(out.type, 'array');
+    assert.equal(out.length, 1000);
+    assert.equal(out.preview.length, 2000);
+  });
+
+  test('copes with null and text', () => {
+    assert.equal(describeReply(null).type, 'null');
+    assert.equal(describeReply('hello').type, 'string');
+  });
+});
+
 describe('escapeHtml', () => {
   test('escapes markup so user text cannot inject HTML into emails', () => {
     assert.equal(escapeHtml('<script>alert("x")</script> & \'y\''), '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &#39;y&#39;');

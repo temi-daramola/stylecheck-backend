@@ -143,6 +143,7 @@ export const StyleManualConstants = Object.freeze({
     UPLOAD_FAILED: 'Failed to process style manual',
     SAVE_FAILED: 'Failed to save the style manual',
     EXTRACTION_SUMMARY_LOG: 'Style manual rules extracted',
+    EMPTY_REPLY_LOG: 'The AI answered the style manual request but the answer holds no readable rules',
     COVERAGE_GAP_LOG: 'Numbered items in the manual are still not covered by any rule',
   }),
   CODES: Object.freeze({
