@@ -19,7 +19,7 @@ const MAX_LOGGED_STDERR = 600;
 const MESSAGES = Object.freeze({
   NOT_A_DOCX: 'This file could not be read as a Word (.docx) document. Make sure it is a real .docx, not an older .doc file renamed.',
   ANALYSIS_FAILED: "We couldn't analyse this document's formatting. Please try again, or contact support quoting the reference shown.",
-  SETUP_FAILED: 'Document analysis is temporarily unavailable. Please contact your administrator.',
+  SETUP_FAILED: 'Document analysis is temporarily unavailable. Please contact the project owner.',
   LOG: 'Formatting extraction failed',
 });
 const CODES = Object.freeze({

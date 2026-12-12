@@ -11,7 +11,7 @@ export function buildInviteLink(rawToken) {
 export function buildInviteEmailHtml({ supervisorName, link }) {
   return `
     <p>Hello ${escapeHtml(supervisorName)},</p>
-    <p>An administrator has added you to StyleCheck, the tool for checking student documents against your
+    <p>The project owner has added you to StyleCheck, the tool for checking student documents against your
        institution's style manual.</p>
     <p>Set your password to get started. The link is valid for ${AdminConstants.INVITE_TTL_HOURS} hours and can be used once.</p>
     <p><a href="${escapeHtml(link)}">Set your password</a></p>
