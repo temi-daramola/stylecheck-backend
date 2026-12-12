@@ -10,7 +10,6 @@ const supervisorSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true },
     preferences: {
       emailNotifications: { type: Boolean, default: true },
-      showScoreOnDashboard: { type: Boolean, default: false },
     },
     createdAt: { type: Date, default: Date.now },
   },
