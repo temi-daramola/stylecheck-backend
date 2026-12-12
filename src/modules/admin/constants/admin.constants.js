@@ -3,6 +3,8 @@ export const AdminConstants = Object.freeze({
   INVITE_TTL_HOURS: 72,
   SET_PASSWORD_PATH: '/reset-password',
   MAX_NAME_LENGTH: 120,
+  // Only a guard against absurd input; an account created with a password has no other password rules.
+  MAX_ACCOUNT_PASSWORD_LENGTH: 128,
   RATE_LIMITS: Object.freeze({
     INVITE: Object.freeze({ windowMinutes: 60, max: 40, message: 'Too many invitations sent recently. Please try again later.' }),
   }),
@@ -14,6 +16,9 @@ export const AdminConstants = Object.freeze({
     CREATED_AND_INVITED: 'Supervisor added and invitation sent',
     CREATED_NOT_INVITED: 'Supervisor added, but the invitation email could not be sent. Use "Resend invite" to try again.',
     INVITE_SENT: 'Invitation sent',
+    ACCOUNT_CREATED: 'Account created. They can sign in with this email and password.',
+    PASSWORD_REQUIRED: 'Enter a password',
+    PASSWORD_TOO_LONG: 'Password is too long',
     ACTIVATED: 'Supervisor reactivated',
     DEACTIVATED: 'Supervisor deactivated',
     NOT_ADMIN: 'Administrator access is required',
@@ -41,6 +46,7 @@ export const AdminConstants = Object.freeze({
   API: Object.freeze({
     BASE: '/api/admin',
     SUPERVISORS: '/supervisors',
+    ACCOUNTS: '/accounts',
     INVITE: '/supervisors/:id/invite',
     ACTIVE: '/supervisors/:id/active',
   }),

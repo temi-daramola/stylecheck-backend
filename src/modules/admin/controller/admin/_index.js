@@ -1,5 +1,6 @@
 import { listSupervisors } from '@modules/admin/controller/admin/listSupervisors.js';
 import { createSupervisor } from '@modules/admin/controller/admin/createSupervisor.js';
+import { createAccount } from '@modules/admin/controller/admin/createAccount.js';
 import { resendInvite } from '@modules/admin/controller/admin/resendInvite.js';
 import { setSupervisorActive } from '@modules/admin/controller/admin/setSupervisorActive.js';
 
@@ -20,6 +21,10 @@ class AdminController {
 
   async createSupervisor(input) {
     return createSupervisor.call(this, input);
+  }
+
+  async createAccount(input) {
+    return createAccount.call(this, input);
   }
 
   async resendInvite(id) {

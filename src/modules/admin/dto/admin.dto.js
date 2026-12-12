@@ -3,9 +3,9 @@ import { AdminConstants } from '@modules/admin/constants/admin.constants.js';
 
 const { body, param } = common.utilities.validation;
 const { validateRequest } = common.middleware;
-const { MESSAGES, MAX_NAME_LENGTH } = AdminConstants;
+const { MESSAGES, MAX_NAME_LENGTH, MAX_ACCOUNT_PASSWORD_LENGTH } = AdminConstants;
 
-export const createSupervisorValidation = [
+const nameAndEmail = [
   body('name')
     .isString().withMessage(MESSAGES.NAME_REQUIRED).bail()
     .trim().notEmpty().withMessage(MESSAGES.NAME_REQUIRED).bail()
@@ -14,6 +14,17 @@ export const createSupervisorValidation = [
     .isString().withMessage(MESSAGES.EMAIL_REQUIRED).bail()
     .trim().notEmpty().withMessage(MESSAGES.EMAIL_REQUIRED).bail()
     .isEmail().withMessage(MESSAGES.EMAIL_INVALID),
+];
+
+export const createSupervisorValidation = [...nameAndEmail, validateRequest];
+
+// The admin chooses the password and hands it over: it only has to be non-empty. It is never trimmed.
+export const createAccountValidation = [
+  ...nameAndEmail,
+  body('password')
+    .isString().withMessage(MESSAGES.PASSWORD_REQUIRED).bail()
+    .isLength({ min: 1 }).withMessage(MESSAGES.PASSWORD_REQUIRED).bail()
+    .isLength({ max: MAX_ACCOUNT_PASSWORD_LENGTH }).withMessage(MESSAGES.PASSWORD_TOO_LONG),
   validateRequest,
 ];
 
