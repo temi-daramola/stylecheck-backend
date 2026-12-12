@@ -23,8 +23,10 @@ export async function issueSession({ supervisor, res, refreshTokenDAO, jwtAdapte
 
   res.cookie(AuthConstants.REFRESH_COOKIE_NAME, rawToken, AuthConstants.COOKIE_OPTIONS);
 
+  // Returned in the body as well as the cookie: the frontend stores it, because browsers drop cross-site cookies.
   return {
     account: { id: supervisor._id, email: supervisor.email, name: supervisor.name, role: supervisor.role },
     accessToken,
+    refreshToken: rawToken,
   };
 }

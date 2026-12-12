@@ -5,6 +5,9 @@ const COOKIE_PATH = '/api/auth';
 
 export const AuthConstants = Object.freeze({
   REFRESH_COOKIE_NAME: 'refreshToken',
+  // The refresh token is also returned in, and accepted from, the JSON body under this name (see readRefreshToken).
+  REFRESH_TOKEN_BODY_FIELD: 'refreshToken',
+  MAX_REFRESH_TOKEN_LENGTH: 200,
   REFRESH_COOKIE_PATH: COOKIE_PATH,
   COOKIE_OPTIONS: Object.freeze({
     httpOnly: true,

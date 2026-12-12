@@ -1,5 +1,6 @@
 import { common } from '@common/_index.js';
 import { AuthConstants } from '@modules/auth/constants/auth.constants.js';
+import { readRefreshToken } from '@modules/auth/controller/auth/readRefreshToken.util.js';
 
 const { ResponseUtils } = common.utilities;
 const { AppError } = common.errors;
@@ -8,7 +9,7 @@ const { MESSAGES, CODES, REFRESH_COOKIE_NAME, CLEAR_COOKIE_OPTIONS } = AuthConst
 
 export async function logout(req, res) {
   try {
-    const rawToken = req.cookies?.[REFRESH_COOKIE_NAME];
+    const rawToken = readRefreshToken(req);
     if (rawToken) {
       await this.refreshTokenDAO.deleteOne(this.jwtAdapter.hashToken(rawToken));
     }

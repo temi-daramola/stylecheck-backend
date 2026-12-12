@@ -1,6 +1,7 @@
 import { common } from '@common/_index.js';
 import { AuthConstants } from '@modules/auth/constants/auth.constants.js';
 import { issueSession } from '@modules/auth/controller/auth/issueSession.util.js';
+import { readRefreshToken } from '@modules/auth/controller/auth/readRefreshToken.util.js';
 
 const { ResponseUtils } = common.utilities;
 const { AppError, UnauthorizedError } = common.errors;
@@ -14,7 +15,7 @@ const reject = (res, message) => {
 
 export async function refresh(req, res) {
   try {
-    const rawToken = req.cookies?.[REFRESH_COOKIE_NAME];
+    const rawToken = readRefreshToken(req);
     if (!rawToken) {
       throw new UnauthorizedError(MESSAGES.NOT_AUTHENTICATED, { layer: Layer.CONTROLLER });
     }
