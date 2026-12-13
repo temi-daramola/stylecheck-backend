@@ -4,7 +4,7 @@ import { utils } from '@modules/compliance/utils/_index.js';
 
 const { AppError } = common.errors;
 const { Layer } = common.constants;
-const { MESSAGES, CODES } = ComplianceConstants;
+const { MESSAGES, CODES, RESULTS_RESPONSE_SCHEMA } = ComplianceConstants;
 const { buildCompliancePrompt, alignResults } = utils.prompt;
 const { computeScore } = utils.scoring;
 
@@ -17,7 +17,7 @@ export async function analyseCheck(check, manual) {
   const { documentText, formattingProfile } = check.pendingInput;
 
   const prompt = buildCompliancePrompt({ rules: manual.rules, documentText, formattingProfile });
-  const geminiResult = await this.adapters.geminiAdapter.generateJson(prompt);
+  const geminiResult = await this.adapters.geminiAdapter.generateJson(prompt, { responseSchema: RESULTS_RESPONSE_SCHEMA });
   const results = alignResults(manual.rules, geminiResult);
 
   await this.ruleResultDAO.deleteByCheckId(check._id);

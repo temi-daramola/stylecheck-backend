@@ -31,7 +31,8 @@ const build = (rule, status, reasoning) => ({
  *   penalised). If too many are missing the answer is unreliable and the whole run is rejected.
  */
 export function alignResults(rules, geminiResult) {
-  const verdicts = Array.isArray(geminiResult?.results) ? geminiResult.results : [];
+  // The structure is enforced by the request, but a bare list ([...]) is still accepted as a backstop.
+  const verdicts = Array.isArray(geminiResult) ? geminiResult : Array.isArray(geminiResult?.results) ? geminiResult.results : [];
   const byId = new Map(verdicts.map((verdict) => [normalize(verdict?.ruleId), verdict]));
   const byName = new Map(verdicts.map((verdict) => [normalize(verdict?.ruleName), verdict]));
 

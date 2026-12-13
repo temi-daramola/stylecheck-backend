@@ -102,6 +102,11 @@ describe('alignResults', () => {
     assert.equal(out[0].status, 'Not verifiable');
   });
 
+  test('a bare list of verdicts is read like {results: [...]}', () => {
+    const out = alignResults(rules, [verdict('R001'), verdict('R002', 'Failed'), verdict('R003')]);
+    assert.deepEqual(out.map((r) => r.status), ['Passed', 'Failed', 'Passed']);
+  });
+
   test('garbage input does not crash', () => {
     assert.equal(alignResults(rules, null).length, 3);
     assert.equal(alignResults(rules, { results: 'nope' }).length, 3);

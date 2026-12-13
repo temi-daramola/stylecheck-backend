@@ -39,7 +39,28 @@ ${TEXT_PLACEHOLDER}
 DOCUMENT FORMATTING PROFILE:
 ${PROFILE_PLACEHOLDER}`;
 
+// The exact structure Google must return for a chapter check. It matches the format in the prompt above.
+const RESULTS_RESPONSE_SCHEMA = Object.freeze({
+  type: 'OBJECT',
+  properties: {
+    results: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          ruleId: { type: 'STRING' },
+          status: { type: 'STRING', enum: ['Passed', 'Failed', 'Not applicable', 'Not verifiable'] },
+          reasoning: { type: 'STRING' },
+        },
+        required: ['ruleId', 'status', 'reasoning'],
+      },
+    },
+  },
+  required: ['results'],
+});
+
 export const ComplianceConstants = Object.freeze({
+  RESULTS_RESPONSE_SCHEMA,
   RESOURCE: 'ComplianceCheck',
   UPLOAD_FIELD: 'document',
   DOCX_EXTENSION: '.docx',

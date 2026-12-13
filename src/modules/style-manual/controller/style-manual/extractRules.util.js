@@ -4,7 +4,7 @@ import { utils } from '@modules/style-manual/utils/_index.js';
 
 const { AppError, ExternalServiceError } = common.errors;
 const { Layer } = common.constants;
-const { MESSAGES, CODES, MAX_OUTPUT_TOKENS, REQUEST_TIMEOUT_MS } = StyleManualConstants;
+const { MESSAGES, CODES, MAX_OUTPUT_TOKENS, REQUEST_TIMEOUT_MS, RULES_RESPONSE_SCHEMA } = StyleManualConstants;
 const { buildRuleExtractionPrompt, normalizeRules, findUncoveredReferences, describeReply, readRules } = utils.ruleExtraction;
 const UNPROCESSABLE = 422;
 
@@ -18,12 +18,11 @@ const rulesOf = readRules;
  * whole processing (the manual stays saved and can be processed again): an incomplete rule list is worse than none.
  * The saved record is untouched on failure.
  *
- * Only the primary model is used: the rules are saved and used for every later check, so a busy AI service
- * should mean "try again", never a weaker answer from the fallback model. An empty first pass is a failed
- * answer too; the follow-up is only meant to fill a few gaps, not to rebuild the whole list.
+ * A busy primary model falls back to the second model, like every other AI request. An empty first pass is a
+ * failed answer; the follow-up is only meant to fill a few gaps, not to rebuild the whole list.
  */
 export async function extractRules(extractedText) {
-  const options = { maxOutputTokens: MAX_OUTPUT_TOKENS, timeoutMs: REQUEST_TIMEOUT_MS, allowFallback: false };
+  const options = { maxOutputTokens: MAX_OUTPUT_TOKENS, timeoutMs: REQUEST_TIMEOUT_MS, responseSchema: RULES_RESPONSE_SCHEMA };
   const first = await this.geminiAdapter.generateJson(buildRuleExtractionPrompt(extractedText), options);
   let rawRules = rulesOf(first);
   if (rawRules.length === 0) {

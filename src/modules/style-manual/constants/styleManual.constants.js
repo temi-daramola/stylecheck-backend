@@ -5,7 +5,7 @@ const PROMPT_DECISIONS_PLACEHOLDER = '{{DEPARTMENT_DECISIONS}}';
 // Decisions the department (the project owner) has made where the manual is silent, contradicts itself, or was
 // written for the compiled project. They take precedence over the manual. Owner decisions, recorded 2026-12-12.
 const DEPARTMENT_DECISIONS = `- Every chapter has its own reference list at its end. A statement that chapters must not have their own reference list (or that there is a single reference list for the whole project) is "not-applicable", with the reason "Concerns the compiled project; during supervision each chapter has its own reference list."
-- Line spacing: the main text and the reference list are double-spaced. Extract this as two rules that apply: one for the main text and one for the reference list. Any statement that requires a different line spacing for the main text or for the reference list (for example 1.5 spacing for the main body, or single spacing within reference entries with 1.5 between them) must still be extracted, each as its own rule marked "not-applicable", with the reason "Superseded by the department's decision: the main text and reference list are double-spaced." Split that spacing requirement from the rest of its statement so the other requirements still apply. Line spacing rules for quotations are not affected by this decision.`;
+- Line spacing: the main text and the reference list are double-spaced. Always output this as TWO separate rules that apply: one rule "the main text is double-spaced" and one rule "the reference list is double-spaced", even when the manual states both in one sentence. Any statement that requires a different line spacing for the main text or for the reference list (for example 1.5 spacing for the main body, or single spacing within reference entries with 1.5 between them) must still be extracted, each as its own rule marked "not-applicable", with the reason "Superseded by the department's decision: the main text and reference list are double-spaced." Split that spacing requirement from the rest of its statement so the other requirements still apply. Line spacing rules for quotations are not affected by this decision.`;
 
 // This text is also the specification in the product brief (Section 9, Call 1). Keep the two identical.
 const RULE_EXTRACTION_PROMPT = `You are an expert analyst of academic style manuals and formatting guidelines. You will be given the full text of an institutional style manual. Your job is to extract EVERY rule it contains into a complete, structured, machine-readable list that will later be used to check student documents. Completeness and precision matter more than brevity. A rule you omit can never be checked.
@@ -40,10 +40,10 @@ RULES THAT DO NOT APPLY TO A CHAPTER
 Still extract every rule; never omit one. Mark a rule "not-applicable" (see VERIFIABILITY) ONLY when it belongs to one of these two groups:
 (a) It requires something physical, or something done outside the document file: the paper itself (weight, colour, quality), printing (for example printing on one side of the paper), binding, covers and spines, printed or bound copies, discs or other media, signatures, approvals, forms, and handing in or submitting copies.
 (b) It concerns only the compiled final project, which a single chapter never contains: the title page, the certification or approval page, the dedication, the acknowledgements, the abstract and its keywords, the table of contents, the lists of tables, figures and plates, the order of the project's main sections, the total number of chapters, the numbering of the preliminary pages that come before Chapter One, and sample pages or templates of these.
-Everything that can occur inside a chapter is never in group (b): chapter and section headings, the main text, language and spelling, paragraphs, margins, fonts, spacing, page numbers, section numbering, quotations, in-text citations, tables, figures and their captions, and the chapter's reference list and its entries.
+Everything that can occur inside a chapter is never in group (b): chapter and section headings, the main text, language and spelling, paragraphs, margins, fonts, spacing, page numbers, section numbering, quotations, in-text citations, tables, figures and their captions, and the chapter's reference list with everything about it (that it starts on a new page, its heading, its spacing and indentation, its order and its entries).
 If you are not certain that a rule belongs to group (a) or (b), it applies: do not mark it "not-applicable". Wrongly excluding a rule that applies to a chapter is a serious error; keeping a doubtful one is not.
 For every "not-applicable" rule, give an "exclusionReason": one short sentence naming the physical action or the part of the compiled project it concerns.
-MIXED STATEMENTS: if one statement contains a requirement that applies to a chapter and another that does not, split them into separate rules, so that the applicable requirement is never lost. For example, "white A4 paper of at least 80 grams shall be used for printing" becomes one rule "the page size is A4" (applies, formatting) and one rule "white paper of at least 80 grams is used for printing" (not-applicable). A font rule that lists chapter headings together with the headings of preliminary pages becomes one rule for the chapter headings and one not-applicable rule for the preliminary-page headings.
+MIXED STATEMENTS: if one statement contains a requirement that applies to a chapter and another that does not, split them into separate rules, so that the applicable requirement is never lost. For example, "white A4 paper of at least 80 grams shall be used for printing" becomes one rule "the page size is A4" (applies, formatting) and one rule "white paper of at least 80 grams is used for printing" (not-applicable). A font rule that lists chapter headings, the "References" heading and the "Appendices" heading together with the headings of preliminary pages (certification, dedication, acknowledgements, abstract, table of contents, lists of tables and figures) becomes one rule for the headings that occur in a chapter (chapter headings, "References", "Appendices"), which applies, and one not-applicable rule for the preliminary-page headings.
 
 DECISIONS BY THE DEPARTMENT
 These decisions take precedence over the manual wherever they disagree:
@@ -82,7 +82,32 @@ FOCUS FOR THIS REQUEST
 An earlier pass already extracted most of this manual, but it did not cover these numbered items: ${references}. In this request extract ONLY the rules found in those numbered items (and their sub-parts), following every instruction above exactly. Do not repeat rules from other parts of the manual.
 `;
 
+// The exact structure Google must return for the rule extraction. It matches the OUTPUT section of the prompt.
+const RULES_RESPONSE_SCHEMA = Object.freeze({
+  type: 'OBJECT',
+  properties: {
+    rules: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          ruleId: { type: 'STRING' },
+          sourceRef: { type: 'STRING' },
+          category: { type: 'STRING', enum: ['formatting', 'structure', 'content', 'citation', 'reference-list', 'submission'] },
+          verifiability: { type: 'STRING', enum: ['formatting', 'text', 'both', 'not-applicable'] },
+          ruleName: { type: 'STRING' },
+          description: { type: 'STRING' },
+          exclusionReason: { type: 'STRING' },
+        },
+        required: ['ruleId', 'sourceRef', 'category', 'verifiability', 'ruleName', 'description', 'exclusionReason'],
+      },
+    },
+  },
+  required: ['rules'],
+});
+
 export const StyleManualConstants = Object.freeze({
+  RULES_RESPONSE_SCHEMA,
   RESOURCE: 'StyleManual',
   FILE_TYPES: Object.freeze(['pdf', 'docx']),
   STATUS: Object.freeze({ UPLOADED: 'uploaded', READY: 'ready' }),
